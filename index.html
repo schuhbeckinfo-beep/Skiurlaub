@@ -12,7 +12,15 @@
 <style>
 :root{--c:#fff;--t:#16324f;--a:#e8456b;color-scheme:light}
 body{margin:0;min-height:100vh;background:linear-gradient(#8fd0ff,#e9f7ff 60%,#fff) fixed;color:var(--t);font:16px ui-rounded,"SF Pro Rounded",system-ui;padding:env(safe-area-inset-top) 12px 100px}
-body::before{content:"❄️  🏔️  ⛷️  🏂  🏔️  ❄️";display:block;text-align:center;font-size:30px;white-space:pre;padding-top:12px;overflow:hidden}
+header svg{display:block;width:100%;margin-top:10px;border-radius:26px;border:4px solid #fff}
+.k:nth-of-type(3n+1){background:#fff4d9}.k:nth-of-type(3n+2){background:#ffe8ef}.k:nth-of-type(3n){background:#e4f7ea}
+.maskot{display:flex;gap:8px;align-items:center;margin:10px 0}.maskot i{font-size:46px;font-style:normal;animation:h 2s infinite}
+.maskot span{background:#fff;border-radius:18px 18px 18px 4px;padding:8px 14px;font-weight:700}
+.sieg{background:#ffe066!important;border-color:#f5a800;text-align:center;font-size:20px}
+.flocke{position:fixed;top:-20px;color:#fff;pointer-events:none;animation:f linear infinite;z-index:5}
+@keyframes f{to{transform:translate(30px,110vh) rotate(360deg)}}
+@keyframes h{50%{transform:translateY(-6px) rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.flocke,.maskot i{animation:none}.flocke{display:none}}
 h2{font-size:28px;text-align:center;margin:8px 0;color:#0d4f8b}
 .k{background:var(--c);border-radius:22px;padding:14px;margin:12px 0;border:3px solid #fff;box-shadow:0 6px 0 #9cc9ea}
 button,input,select{font:inherit;border:2px solid #b9dcf5;border-radius:999px;padding:9px 14px;background:#fff;color:var(--t);max-width:100%}
@@ -29,7 +37,17 @@ small{opacity:.7}
 </style>
 </head>
 <body>
-<main id="m">Lädt …</main><nav id="n"></nav>
+<header><svg viewBox="0 0 360 130" role="img" aria-label="Winterlandschaft">
+<rect width="360" height="130" fill="#6fc0fa"/><circle cx="318" cy="28" r="17" fill="#ffd23f"/>
+<path d="M-20 130L75 25 170 130Z" fill="#3d6ea8"/><path d="M75 25L55 47l10-4 10 9 9-9 11 4Z" fill="#fff"/>
+<path d="M90 130L200 40 310 130Z" fill="#54689c"/><path d="M200 40l-21 17 11-2 10 8 9-8 13 2Z" fill="#fff"/>
+<path d="M0 105Q100 80 190 104T360 98V130H0Z" fill="#fff"/>
+<path d="M262 78h44v30h-44z" fill="#a9673d"/><path d="M254 80l30-24 30 24Z" fill="#e8456b"/><path d="M278 90h12v18h-12z" fill="#ffd23f"/>
+<g fill="#fff" stroke="#9cc9ea"><circle cx="52" cy="104" r="15"/><circle cx="52" cy="82" r="10"/></g>
+<path d="M43 74h18l-3-12H46Z" fill="#16324f"/><path d="M43 90h18" stroke="#e8456b" stroke-width="4"/>
+<path d="M52 83l12 3-12 1Z" fill="#f80"/><circle cx="49" cy="80" r="1.5"/><circle cx="56" cy="80" r="1.5"/>
+<g font-size="24"><text x="130" y="112">⛷️</text><text x="200" y="120">🐧</text><text x="322" y="110">🌲</text><text x="232" y="106">🌲</text></g>
+</svg></header><main id="m">Lädt …</main><nav id="n"></nav>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
 <script>
@@ -42,7 +60,7 @@ const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv')};
 const nice=s=>new Date(s+'T12:00').toLocaleDateString('de',{weekday:'short',day:'numeric',month:'numeric'});
-let code=get('code'),me=get('me'),tab='vor',D={},root,pic='',ende=false;
+let code=get('code'),me=get('me'),tab='msg',D={},root,pic='',ende=false;
 const B=(a,p,l,on)=>`<button data-a="${a}" data-p="${esc(JSON.stringify(p))}" class="${on?'on':''}">${l}</button>`;
 const I=(k,ph)=>`<input class="g" data-k="${esc(k)}" placeholder="${ph}">`;
 const val=k=>{const e=document.querySelector(`[data-k="${CSS.escape(k)}"]`),v=e.value.trim();e.value='';return v};
@@ -76,20 +94,28 @@ function abrechnung(){
   return html;
 }
 
+const EMO={Milch:'🥛',Kaffee:'☕',Wasser:'💧',Butter:'🧈',Brot:'🍞',Eier:'🥚','Käse':'🧀',Obst:'🍎',Kakao:'🍫',Klopapier:'🧻','Spülmittel':'🧽',Bier:'🍺',Wein:'🍷',Saft:'🧃',Nudeln:'🍝',Reis:'🍚',Wurst:'🌭',Joghurt:'🥣','Gemüse':'🥦',Tomaten:'🍅',Bananen:'🍌','Äpfel':'🍎',Zucker:'🍬',Salz:'🧂',Honig:'🍯',Tee:'🍵',Chips:'🥔',Zwiebeln:'🧅',Kartoffeln:'🥔'};
+const emo=n=>EMO[n]||'🛍️';
+const R=['❤️','👍','👎','😄'];
+const SPRUCH=['Wer nur auf der Hütte sitzt, hat die schönste Abfahrt noch vor sich.','Muskelkater ist der Applaus deiner Beine.','Der erste Schwung ist der schwerste. Danach übernimmt der Berg.','Hinfallen zählt als Training, wenn du lachend aufstehst.','Dein Sofa glaubt an dich. Enttäusche es heute.','Schneller ist gut, gemeinsam ist besser.','Heute ein Kilometer mehr, heute Abend ein Knödel mehr.','Champions haben auch kalte Zehen. Sie fahren trotzdem.','Es gibt kein schlechtes Wetter, nur schlecht versteckte Handschuhe.','Wer bremst, genießt länger die Aussicht.','Motivation bringt dich zur Tür, die Mütze bringt dich hindurch.','Pizza ist erlaubt: beim Essen und beim Bremsen.','Jeder Profi war einmal ein Schneepflug.','Nicht perfekt, aber draußen. Das zählt!'];
+const spruch=()=>SPRUCH[Math.floor(new Date(Date.now()-5*36e5-new Date().getTimezoneOffset()*6e4)/864e5)%SPRUCH.length];
+const MASKOT={msg:['🐧','Was gibt’s Neues?'],pin:['🦊','Zeigt her, was ihr erlebt habt!'],essen:['🐻','Ich hab Hunger. Stimmt ab!'],plan:['🐰','Wer kommt mit?'],key:['🦉','Keiner bleibt draußen stehen!'],vor:['🐿️','Sind die Vorräte sicher?'],bon:['🐷','Jeder Cent wird gezählt.']};
+function gewinnt(k,text){root.child('essen/'+k+'/fix').transaction(alt=>alt?undefined:text,(err,ok)=>{if(ok){const[d,m]=k.split('/');add('msg',{text:`🏆 ${text} gewinnt das ${m}essen am ${nice(d)}! 🍽️`})}})}
+
 const views={
 bon:()=>`<h2>Einkäufe</h2><div class="k">${I('betrag','Gesamtbetrag, z. B. 42,50')}<div class="r"><input type="file" accept="image/*" id="f"></div>${pic?'<small>Foto bereit ✓</small> ':''}${B('bon',[],'Quittung speichern')}</div>${list(D.bon).reverse().map(([id,b])=>`<div class="k"><b>${esc(b.von)}</b> <small>${when(b.t)}</small><p>Bon ${eur(b.summe)} · gemeinsam <b>${eur(rest(b))}</b></p>${/^data:image\//.test(b.bild)?`<details data-id="${id}"><summary>Foto</summary><img src="${esc(b.bild)}" alt="Quittung"></details>`:''}${list(b.raus).map(([rid,r])=>`<div class="r"><span class="g">− ${esc(r.text)}: ${eur(r.cent)}</span>${b.von===me?B('zurueck',[id,rid],'✕'):''}</div>`).join('')}${b.von===me?`<div class="r">${I('rt'+id,'Einzelwunsch, z. B. Gummibärchen')}${I('rb'+id,'Betrag')}${B('raus',[id],'Herausnehmen')}</div>${B('bonweg',[id],'🗑 Quittung löschen')}`:''}</div>`).join('')}<div class="k"><b>Wer teilt die Kosten? (4 Erwachsene)</b><div class="r">${list(D.leute).map(([n])=>B('erw',[n],esc(n),D.erw?.[n])).join('')}</div>${B('ende',[],'Endabrechnung erstellen')}${ende?abrechnung():''}</div>`,
 
-vor:()=>`<h2>Vorräte</h2>${list(D.vorrat).map(([n,s])=>`<div class="k r"><b class="g">${esc(n)}</b>${['noch da','knapp','kaufen'].map((l,i)=>B('vor',[n,i],l,s===i)).join('')}</div>`).join('')}<div class="r">${I('neu','Neuer Artikel')}${B('neu',[],'+')}</div>`,
+vor:()=>`<h2>🧺 Vorräte</h2>${list(D.vorrat).map(([n,s])=>`<div class="k r"><b class="g">${emo(n)} ${esc(n)}</b>${['noch da','knapp','kaufen'].map((l,i)=>B('vor',[n,i],l,s===i)).join('')}</div>`).join('')}<div class="r">${I('neu','Neuer Artikel')}${B('neu',[],'+')}</div>`,
 
-pin:()=>`<h2>Pinnwand</h2><div class="k">${I('post','Was war los? 😀')}<div class="r"><input type="file" accept="image/*" id="f"></div>${pic?'<small>Bild bereit ✓</small> ':''}${B('post',[],'Posten')}</div>${list(D.pin).reverse().map(([id,p])=>`<div class="k"><b>${esc(p.von)}</b> <small>${when(p.t)}</small><p>${esc(p.text)}</p>${/^data:image\//.test(p.bild)?`<img src="${esc(p.bild)}" alt="">`:''}${list(p.k).map(([,c])=>`<div><b>${esc(c.von)}:</b> ${esc(c.text)}</div>`).join('')}<div class="r">${I('k'+id,'Kommentar')}${B('kom',[id],'➤')}${p.von===me?B('del',[id],'🗑'):''}</div></div>`).join('')}`,
+pin:()=>`<h2>📌 Pinnwand</h2><div class="k">${I('post','Was war los? 😀')}<div class="r"><input type="file" accept="image/*" id="f"></div>${pic?'<small>Bild bereit ✓</small> ':''}${B('post',[],'Posten')}</div>${list(D.pin).reverse().map(([id,p])=>`<div class="k"><b>${esc(p.von)}</b> <small>${when(p.t)}</small><p>${esc(p.text)}</p>${/^data:image\//.test(p.bild)?`<img src="${esc(p.bild)}" alt="">`:''}<div class="r">${R.map((x,i)=>B('herz',[id,i],x+' '+(Object.values(p.r||{}).filter(v=>v===i).length||''),p.r?.[me]===i)).join('')}</div>${list(p.k).map(([,c])=>`<div><b>${esc(c.von)}:</b> ${esc(c.text)}</div>`).join('')}<div class="r">${I('k'+id,'Kommentar')}${B('kom',[id],'➤')}${p.von===me?B('del',[id],'🗑'):''}</div></div>`).join('')}`,
 
-key:()=>`<h2>Schlüsselkarten</h2>${list(D.leute).map(([n])=>`<div class="k r"><b class="g">${esc(n)}</b>${B('key',[n,true],'on',D.karte?.[n])}${B('key',[n,false],'off',!D.karte?.[n])}</div>`).join('')}`,
+key:()=>`<h2>Schlüsselkarten</h2>${list(D.leute).map(([n])=>`<div class="k r"><b class="g">${esc(n)}</b>${B('key',[n,true],'🔑 hat Karte',D.karte?.[n])}${B('key',[n,false],'🚫 hat keine Karte',!D.karte?.[n])}</div>`).join('')}`,
 
-essen:()=>`<h2>Essen</h2>${[0,1,2].map(d=>['Mittag','Abend'].map(m=>{const k=day(d)+'/'+m,e=D.essen?.[day(d)]?.[m]||{},v=Object.values(e.stimme||{});return `<div class="k"><b>${nice(day(d))} · ${m}essen</b>${e.fix?`<p>✅ ${esc(e.fix)}</p>${B('offen',[k],'Neu abstimmen')}`:`${list(e.ideen).map(([id,i])=>`<div class="r">${B('wahl',[k,id],`${esc(i.text)} (${v.filter(x=>x===id).length})`,e.stimme?.[me]===id)}</div>`).join('')}<div class="r">${I(k,'Vorschlag')}${B('idee',[k],'+')}</div>${v.length?B('fix',[k],'Ergebnis einloggen'):''}`}</div>`}).join('')).join('')}`,
+essen:()=>`<h2>🗳️ Essensabstimmung 🍕</h2><p>Pro Mahlzeit hast du <b>1 Stimme</b>. Ab 5 Stimmen steht der Sieger fest.</p>${[0,1,2].map(d=>['Mittag','Abend'].map(m=>{const k=day(d)+'/'+m,e=D.essen?.[day(d)]?.[m]||{},v=Object.values(e.stimme||{});return `<div class="k ${e.fix?'sieg':''}"><b>${m==='Mittag'?'🥪':'🍲'} ${nice(day(d))} · ${m}essen</b>${e.fix?`<p>🏆 <b>${esc(e.fix)}</b><br>hat gewonnen! 🎉</p>${B('offen',[k],'Neu abstimmen')}`:`${list(e.ideen).map(([id,i])=>`<div class="r">${B('wahl',[k,id],`${esc(i.text)} (${v.filter(x=>x===id).length})`,e.stimme?.[me]===id)}</div>`).join('')}<div class="r">${I(k,'Vorschlag')}${B('idee',[k],'+')}</div>${v.length?B('fix',[k],'Ergebnis einloggen'):''}`}</div>`}).join('')).join('')}`,
 
-plan:()=>`<h2>Aktivitäten</h2>${[0,1].map(d=>`<h3>${d?'Morgen':'Heute'}, ${nice(day(d))}</h3>${['Skifahren','Fitness','Laufen/Trail'].map(a=>{const x=D.plan?.[day(d)]?.[a]||{};return `<div class="k"><b>${a}</b><div class="r">Ich will: ${B('akt',[day(d),a,'ja'],'ja',x[me]==='ja')}${B('akt',[day(d),a,'nein'],'nein',x[me]==='nein')}</div><small>Dabei: ${esc(list(x).filter(e=>e[1]==='ja').map(e=>e[0]).join(', ')||'noch niemand')}</small></div>`}).join('')}`).join('')}`,
+plan:()=>`<h2>Aktivitäten</h2>${[0,1].map(d=>`<h3>${d?'Morgen':'Heute'}, ${nice(day(d))}</h3>${['Skifahren','Fitness','Laufen/Trail','Schwimmen','Spazierengehen'].map(a=>{const x=D.plan?.[day(d)]?.[a]||{};return `<div class="k"><b>${{Skifahren:'⛷️',Fitness:'🏋️','Laufen/Trail':'🏃',Schwimmen:'🏊',Spazierengehen:'🚶'}[a]} ${a}</b><div class="r">Ich will: ${B('akt',[day(d),a,'ja'],'ja',x[me]==='ja')}${B('akt',[day(d),a,'nein'],'nein',x[me]==='nein')}</div><small>Dabei: ${esc(list(x).filter(e=>e[1]==='ja').map(e=>e[0]).join(', ')||'noch niemand')}</small></div>`}).join('')}`).join('')}`,
 
-msg:()=>`<h2>Nachrichten an alle</h2><div class="k">${I('msg','Deine Nachricht')}<div class="r">${B('msg',[],'Senden')}${B('wa',[],'Senden + WhatsApp')}</div></div>${list(D.msg).reverse().map(([,x])=>`<div class="k"><b>${esc(x.von)}</b> <small>${when(x.t)}</small><div>${esc(x.text)}</div></div>`).join('')}`
+msg:()=>`<h2>🔔 News</h2><div class="k sieg"><small>✨ Spruch des Tages</small><br><b>${spruch()}</b></div><div class="k">${I('msg','Deine Nachricht')}<div class="r">${B('msg',[],'Senden')}${B('wa',[],'Senden + WhatsApp')}</div></div>${list(D.msg).reverse().map(([,x])=>`<div class="k"><b>${esc(x.von)}</b> <small>${when(x.t)}</small><div>${esc(x.text)}</div></div>`).join('')}`
 };
 
 function render(){
@@ -99,12 +125,12 @@ function render(){
   const old={},f=document.activeElement?.dataset?.k;
   document.querySelectorAll('[data-k]').forEach(e=>old[e.dataset.k]=e.value);
   const offen=[...document.querySelectorAll('details[open]')].map(e=>e.dataset.id);
-  $('#m').innerHTML=views[tab]();
+  $('#m').innerHTML=`<div class="maskot"><i>${MASKOT[tab][0]}</i><span>${MASKOT[tab][1]}</span></div>`+views[tab]();
   offen.forEach(id=>{const d=document.querySelector(`details[data-id="${id}"]`);if(d)d.open=true});
   document.querySelectorAll('[data-k]').forEach(e=>{e.value=old[e.dataset.k]||'';if(e.dataset.k===f)e.focus()});
   const neu=list(D.msg).filter(([,x])=>x.t>+get('gelesen')&&x.von!==me).length;
   if(tab==='msg')set('gelesen',Date.now());
-  $('#n').innerHTML=[['vor','🛒<br>Vorräte'],['pin','📌<br>Pinnwand'],['key','🔑<br>Karten'],['essen','🍝<br>Essen'],['plan','⛷<br>Plan'],['bon','🧾<br>Kasse'],['msg','🔔<br>News'+(neu&&tab!=='msg'?' ('+neu+')':'')]].map(([k,l])=>B('tab',[k],l,tab===k)).join('');
+  $('#n').innerHTML=[['msg','🔔<br>News'+(neu&&tab!=='msg'?' ('+neu+')':'')],['pin','📌<br>Pinnwand'],['essen','🗳️<br>Essenswahl'],['plan','⛷️<br>Plan'],['key','🔑<br>Karten'],['vor','🧺<br>Vorräte'],['bon','🧾<br>Kasse']].map(([k,l])=>B('tab',[k],l,tab===k)).join('');
 }
 
 const act={
@@ -118,16 +144,17 @@ const act={
   name:()=>{const n=val('name').replace(/[.#$\/\[\]]/g,'');if(n){act.ich(n);put('leute/'+n,true)}},
   ich:n=>{set('me',me=n);render()},
   tab:k=>{tab=k;pic='';ende=false;render();scrollTo(0,0)},
-  vor:(n,i)=>put('vorrat/'+n,i),
-  neu:()=>{const n=val('neu').replace(/[.#$\/\[\]]/g,' ');if(n)put('vorrat/'+n,2)},
+  vor:(n,i)=>{if(i===2&&D.vorrat?.[n]!==2)add('msg',{text:`🛒 ${emo(n)} ${n} muss eingekauft werden`});put('vorrat/'+n,i)},
+  herz:(id,i)=>put('pin/'+id+'/r/'+me,D.pin[id].r?.[me]===i?null:i),
+  neu:()=>{const n=val('neu').replace(/[.#$\/\[\]]/g,' ');if(n){add('msg',{text:`🛒 ${emo(n)} ${n} muss eingekauft werden`});put('vorrat/'+n,2)}},
   post:()=>{const t=val('post');if(t||pic){add('pin',{text:t,bild:pic});pic='';render()}},
   kom:id=>{const t=val('k'+id);if(t)add('pin/'+id+'/k',{text:t})},
   del:id=>{if(confirm('Beitrag löschen?'))put('pin/'+id,null)},
   key:(n,v)=>put('karte/'+n,v),
   idee:k=>{const t=val(k);if(t)add('essen/'+k+'/ideen',{text:t})},
-  wahl:(k,id)=>put('essen/'+k+'/stimme/'+me,id).then(()=>{const e=eintrag(k);if(Object.keys(e.stimme||{}).length>=8)act.fix(k)}),
+  wahl:(k,id)=>{put('essen/'+k+'/stimme/'+me,id);const e=eintrag(k);if(Object.values(e.stimme||{}).filter(x=>x===id).length>4)gewinnt(k,e.ideen[id].text)},
   fix:k=>{const e=eintrag(k),v=Object.values(e.stimme||{}),r=list(e.ideen).map(([id,i])=>[v.filter(x=>x===id).length,i.text]).sort((a,b)=>b[0]-a[0]);
-    if(r[1]&&r[0][0]===r[1][0])return alert('Gleichstand! Bitte stimmt noch ab oder ändert eine Stimme.');put('essen/'+k+'/fix',r[0][1])},
+    if(r[1]&&r[0][0]===r[1][0])return alert('Gleichstand! Eine Person muss ihre Stimme ändern.');gewinnt(k,r[0][1])},
   offen:k=>put('essen/'+k+'/fix',null),
   akt:(d,a,v)=>put(`plan/${d}/${a.replace('/','-')}/${me}`,v),
   msg:()=>{const t=val('msg');if(t)add('msg',{text:t});return t},
@@ -151,6 +178,7 @@ document.addEventListener('change',e=>{
   r.readAsDataURL(file);
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&root)render()});
+for(let i=0;i<18;i++){const f=document.createElement('div');f.className='flocke';f.textContent='❄';f.style.cssText=`left:${Math.random()*100}%;font-size:${10+Math.random()*14}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*12}s`;document.body.appendChild(f)}
 start();
 </script>
 </body>
