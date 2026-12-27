@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Skiurlaub">
+<meta name="robots" content="noindex">
+<title>Skiurlaub</title>
+<style>
+:root{--bg:#f2f6fa;--c:#fff;--t:#14212e;--a:#1464a5;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#0e151c;--c:#1a2530;--t:#eef3f7;--a:#4ea3e0}}
+body{margin:0;background:var(--bg);color:var(--t);font:16px system-ui;padding:env(safe-area-inset-top) 12px 90px}
+.k{background:var(--c);border-radius:12px;padding:12px;margin:10px 0}
+button,input,select{font:inherit;border:1px solid #8886;border-radius:8px;padding:8px;background:var(--c);color:var(--t);max-width:100%}
+button.on{background:var(--a);color:#fff}
+.r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.g{flex:1}
+img{max-width:100%;border-radius:8px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
+nav button{flex:1;border:0;font-size:11px;padding:4px 0}
+small{opacity:.7}
+</style>
+</head>
+<body>
+<main id="m">Lädt …</main><nav id="n"></nav>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-app-compat.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/firebase@10.12.2/firebase-database-compat.js"></script>
+<script>
+// HIER die Adresse deiner Firebase-Datenbank eintragen:
+const DB_URL = "https://DEIN-PROJEKT.firebasedatabase.app";
+
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
+const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv')};
+const nice=s=>new Date(s+'T12:00').toLocaleDateString('de',{weekday:'short',day:'numeric',month:'numeric'});
+let code=get('code'),me=get('me'),tab='vor',D={},root,pic='',ende=false;
+const B=(a,p,l,on)=>`<button data-a="${a}" data-p="${esc(JSON.stringify(p))}" class="${on?'on':''}">${l}</button>`;
+const I=(k,ph)=>`<input class="g" data-k="${esc(k)}" placeholder="${ph}">`;
+const val=k=>{const e=document.querySelector(`[data-k="${CSS.escape(k)}"]`),v=e.value.trim();e.value='';return v};
+const list=o=>Object.entries(o||{});
+const fail=e=>alert('Fehler: '+e.message);
+const put=(p,v)=>root.child(p).set(v).catch(fail);
+const add=(p,v)=>root.child(p).push({...v,von:me,t:Date.now()}).catch(fail);
+const when=t=>new Date(t).toLocaleString('de',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'});
+
+function start(){
+  if(!code){$('#m').innerHTML=`<div class="k"><h2>Gruppencode</h2><p>Mindestens 12 Zeichen (Buchstaben, Zahlen, -). Alle geben denselben ein.</p><div class="r">${I('code','Code')}${B('code',[],'Los')}</div></div>`;return}
+  try{firebase.initializeApp({databaseURL:DB_URL});root=firebase.database().ref('g/'+code)}catch(e){return fail(e)}
+  root.on('value',s=>{D=s.val()||{};
+    if(!D.vorrat)['Milch','Kaffee','Wasser','Butter','Brot','Eier','Käse','Obst','Kakao','Klopapier','Spülmittel'].forEach(n=>root.child('vorrat/'+n).set(0));
+    render()},fail);
+}
+
+const cent=v=>{v=String(v).replace(/[€\s]/g,'');if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');return /^\d+(\.\d{1,2})?$/.test(v)?Math.round(v*100):0};
+const eur=c=>(c/100).toLocaleString('de',{style:'currency',currency:'EUR'});
+const rest=b=>b.summe-list(b.raus).reduce((a,[,r])=>a+r.cent,0);
+function abrechnung(){
+  const erw=list(D.erw).filter(e=>e[1]).map(e=>e[0]),bons=list(D.bon).map(e=>e[1]);
+  if(erw.length!==4)return '<p>Bitte genau 4 Erwachsene auswählen.</p>';
+  const fremd=bons.find(b=>!erw.includes(b.von));
+  if(fremd)return `<p>Quittung von ${esc(fremd.von)}: nicht als Erwachsene/r ausgewählt.</p>`;
+  const total=bons.reduce((a,b)=>a+rest(b),0);
+  const s=erw.map((n,i)=>{const bez=bons.filter(b=>b.von===n).reduce((a,b)=>a+rest(b),0),anteil=Math.floor(total/4)+(i<total%4?1:0);return {n,bez,anteil,d:bez-anteil}});
+  let html=`<p><b>Gemeinsam: ${eur(total)}</b></p>`+s.map(x=>`<div>${esc(x.n)}: bezahlt ${eur(x.bez)}, Anteil ${eur(x.anteil)}</div>`).join('')+'<h3>Ausgleich</h3>';
+  const plus=s.filter(x=>x.d>0),minus=s.filter(x=>x.d<0);
+  for(const m of minus)for(const p of plus){const z=Math.min(-m.d,p.d);if(z>0){html+=`<div>${esc(m.n)} → ${esc(p.n)}: <b>${eur(z)}</b></div>`;m.d+=z;p.d-=z}}
+  return html;
+}
+
+const views={
+bon:()=>`<h2>Einkäufe</h2><div class="k">${I('betrag','Gesamtbetrag, z. B. 42,50')}<div class="r"><input type="file" accept="image/*" id="f"></div>${pic?'<small>Foto bereit ✓</small> ':''}${B('bon',[],'Quittung speichern')}</div>${list(D.bon).reverse().map(([id,b])=>`<div class="k"><b>${esc(b.von)}</b> <small>${when(b.t)}</small><p>Bon ${eur(b.summe)} · gemeinsam <b>${eur(rest(b))}</b></p>${/^data:image\//.test(b.bild)?`<details data-id="${id}"><summary>Foto</summary><img src="${esc(b.bild)}" alt="Quittung"></details>`:''}${list(b.raus).map(([rid,r])=>`<div class="r"><span class="g">− ${esc(r.text)}: ${eur(r.cent)}</span>${b.von===me?B('zurueck',[id,rid],'✕'):''}</div>`).join('')}${b.von===me?`<div class="r">${I('rt'+id,'Einzelwunsch, z. B. Gummibärchen')}${I('rb'+id,'Betrag')}${B('raus',[id],'Herausnehmen')}</div>${B('bonweg',[id],'🗑 Quittung löschen')}`:''}</div>`).join('')}<div class="k"><b>Wer teilt die Kosten? (4 Erwachsene)</b><div class="r">${list(D.leute).map(([n])=>B('erw',[n],esc(n),D.erw?.[n])).join('')}</div>${B('ende',[],'Endabrechnung erstellen')}${ende?abrechnung():''}</div>`,
+
+vor:()=>`<h2>Vorräte</h2>${list(D.vorrat).map(([n,s])=>`<div class="k r"><b class="g">${esc(n)}</b>${['noch da','knapp','kaufen'].map((l,i)=>B('vor',[n,i],l,s===i)).join('')}</div>`).join('')}<div class="r">${I('neu','Neuer Artikel')}${B('neu',[],'+')}</div>`,
+
+pin:()=>`<h2>Pinnwand</h2><div class="k">${I('post','Was war los? 😀')}<div class="r"><input type="file" accept="image/*" id="f"></div>${pic?'<small>Bild bereit ✓</small> ':''}${B('post',[],'Posten')}</div>${list(D.pin).reverse().map(([id,p])=>`<div class="k"><b>${esc(p.von)}</b> <small>${when(p.t)}</small><p>${esc(p.text)}</p>${/^data:image\//.test(p.bild)?`<img src="${esc(p.bild)}" alt="">`:''}${list(p.k).map(([,c])=>`<div><b>${esc(c.von)}:</b> ${esc(c.text)}</div>`).join('')}<div class="r">${I('k'+id,'Kommentar')}${B('kom',[id],'➤')}${p.von===me?B('del',[id],'🗑'):''}</div></div>`).join('')}`,
+
+key:()=>`<h2>Schlüsselkarten</h2>${list(D.leute).map(([n])=>`<div class="k r"><b class="g">${esc(n)}</b>${B('key',[n,true],'on',D.karte?.[n])}${B('key',[n,false],'off',!D.karte?.[n])}</div>`).join('')}`,
+
+essen:()=>`<h2>Essen</h2>${[0,1,2].map(d=>['Mittag','Abend'].map(m=>{const k=day(d)+'/'+m,e=D.essen?.[day(d)]?.[m]||{},v=Object.values(e.stimme||{});return `<div class="k"><b>${nice(day(d))} · ${m}essen</b>${e.fix?`<p>✅ ${esc(e.fix)}</p>${B('offen',[k],'Neu abstimmen')}`:`${list(e.ideen).map(([id,i])=>`<div class="r">${B('wahl',[k,id],`${esc(i.text)} (${v.filter(x=>x===id).length})`,e.stimme?.[me]===id)}</div>`).join('')}<div class="r">${I(k,'Vorschlag')}${B('idee',[k],'+')}</div>${v.length?B('fix',[k],'Ergebnis einloggen'):''}`}</div>`}).join('')).join('')}`,
+
+plan:()=>`<h2>Aktivitäten</h2>${[0,1].map(d=>`<h3>${d?'Morgen':'Heute'}, ${nice(day(d))}</h3>${['Skifahren','Fitness','Laufen/Trail'].map(a=>{const x=D.plan?.[day(d)]?.[a]||{};return `<div class="k"><b>${a}</b><div class="r">Ich will: ${B('akt',[day(d),a,'ja'],'ja',x[me]==='ja')}${B('akt',[day(d),a,'nein'],'nein',x[me]==='nein')}</div><small>Dabei: ${esc(list(x).filter(e=>e[1]==='ja').map(e=>e[0]).join(', ')||'noch niemand')}</small></div>`}).join('')}`).join('')}`,
+
+msg:()=>`<h2>Nachrichten an alle</h2><div class="k">${I('msg','Deine Nachricht')}<div class="r">${B('msg',[],'Senden')}${B('wa',[],'Senden + WhatsApp')}</div></div>${list(D.msg).reverse().map(([,x])=>`<div class="k"><b>${esc(x.von)}</b> <small>${when(x.t)}</small><div>${esc(x.text)}</div></div>`).join('')}`
+};
+
+function render(){
+  if(!me||!D.leute?.[me]){
+    $('#n').innerHTML='';
+    $('#m').innerHTML=`<div class="k"><h2>Wer bist du?</h2>${list(D.leute).map(([n])=>B('ich',[n],esc(n))).join(' ')}<div class="r">${I('name','Dein Vorname')}${B('name',[],'Neu')}</div></div>`;return}
+  const old={},f=document.activeElement?.dataset?.k;
+  document.querySelectorAll('[data-k]').forEach(e=>old[e.dataset.k]=e.value);
+  const offen=[...document.querySelectorAll('details[open]')].map(e=>e.dataset.id);
+  $('#m').innerHTML=views[tab]();
+  offen.forEach(id=>{const d=document.querySelector(`details[data-id="${id}"]`);if(d)d.open=true});
+  document.querySelectorAll('[data-k]').forEach(e=>{e.value=old[e.dataset.k]||'';if(e.dataset.k===f)e.focus()});
+  const neu=list(D.msg).filter(([,x])=>x.t>+get('gelesen')&&x.von!==me).length;
+  if(tab==='msg')set('gelesen',Date.now());
+  $('#n').innerHTML=[['vor','🛒<br>Vorräte'],['pin','📌<br>Pinnwand'],['key','🔑<br>Karten'],['essen','🍝<br>Essen'],['plan','⛷<br>Plan'],['bon','🧾<br>Kasse'],['msg','🔔<br>News'+(neu&&tab!=='msg'?' ('+neu+')':'')]].map(([k,l])=>B('tab',[k],l,tab===k)).join('');
+}
+
+const act={
+  bon:()=>{const e=document.querySelector('[data-k="betrag"]'),c=cent(e.value);if(!c||!pic)return alert('Bitte Foto wählen und Betrag wie 42,50 eingeben.');e.value='';add('bon',{summe:c,bild:pic});pic='';render()},
+  raus:id=>{const t=document.querySelector(`[data-k="rt${id}"]`),b=document.querySelector(`[data-k="rb${id}"]`),c=cent(b.value);if(!t.value.trim()||!c||c>rest(D.bon[id]))return alert('Bitte Position und gültigen Betrag eingeben.');const text=t.value.trim();t.value=b.value='';add('bon/'+id+'/raus',{text,cent:c})},
+  zurueck:(id,rid)=>put('bon/'+id+'/raus/'+rid,null),
+  bonweg:id=>{if(confirm('Quittung löschen?'))put('bon/'+id,null)},
+  erw:n=>put('erw/'+n,!D.erw?.[n]),
+  ende:()=>{ende=true;render()},
+  code:()=>{const c=val('code');if(!/^[A-Za-z0-9-]{12,}$/.test(c))return alert('Mindestens 12 Zeichen: Buchstaben, Zahlen, -');set('code',code=c);start()},
+  name:()=>{const n=val('name').replace(/[.#$\/\[\]]/g,'');if(n){act.ich(n);put('leute/'+n,true)}},
+  ich:n=>{set('me',me=n);render()},
+  tab:k=>{tab=k;pic='';ende=false;render();scrollTo(0,0)},
+  vor:(n,i)=>put('vorrat/'+n,i),
+  neu:()=>{const n=val('neu').replace(/[.#$\/\[\]]/g,' ');if(n)put('vorrat/'+n,2)},
+  post:()=>{const t=val('post');if(t||pic){add('pin',{text:t,bild:pic});pic='';render()}},
+  kom:id=>{const t=val('k'+id);if(t)add('pin/'+id+'/k',{text:t})},
+  del:id=>{if(confirm('Beitrag löschen?'))put('pin/'+id,null)},
+  key:(n,v)=>put('karte/'+n,v),
+  idee:k=>{const t=val(k);if(t)add('essen/'+k+'/ideen',{text:t})},
+  wahl:(k,id)=>put('essen/'+k+'/stimme/'+me,id).then(()=>{const e=eintrag(k);if(Object.keys(e.stimme||{}).length>=8)act.fix(k)}),
+  fix:k=>{const e=eintrag(k),v=Object.values(e.stimme||{}),r=list(e.ideen).map(([id,i])=>[v.filter(x=>x===id).length,i.text]).sort((a,b)=>b[0]-a[0]);
+    if(r[1]&&r[0][0]===r[1][0])return alert('Gleichstand! Bitte stimmt noch ab oder ändert eine Stimme.');put('essen/'+k+'/fix',r[0][1])},
+  offen:k=>put('essen/'+k+'/fix',null),
+  akt:(d,a,v)=>put(`plan/${d}/${a.replace('/','-')}/${me}`,v),
+  msg:()=>{const t=val('msg');if(t)add('msg',{text:t});return t},
+  wa:()=>{const t=act.msg();if(t)location.href='https://wa.me/?text='+encodeURIComponent(t)}
+};
+const eintrag=k=>{const[d,m]=k.split('/');return D.essen?.[d]?.[m]||{}};
+// "/" ist in Datenbank-Schlüsseln nicht erlaubt
+const oldPlan=views.plan;
+views.plan=()=>{for(const d in D.plan||{})if(D.plan[d]['Laufen-Trail'])D.plan[d]['Laufen/Trail']=D.plan[d]['Laufen-Trail'];return oldPlan()};
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](...JSON.parse(b.dataset.p))});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='f')return;
+  const file=e.target.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{
+    if(file.type==='image/gif'){if(file.size>1.5e6)return alert('GIF zu groß (max. 1,5 MB)');pic=r.result;return render()}
+    const img=new Image();
+    img.onload=()=>{const s=Math.min(1,(tab==='bon'?1600:1000)/Math.max(img.width,img.height)),c=document.createElement('canvas');c.width=img.width*s;c.height=img.height*s;c.getContext('2d').drawImage(img,0,0,c.width,c.height);pic=c.toDataURL('image/jpeg',.7);render()};
+    img.src=r.result};
+  r.readAsDataURL(file);
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&root)render()});
+start();
+</script>
+</body>
+</html>
