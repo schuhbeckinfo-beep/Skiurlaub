@@ -7,18 +7,24 @@
 <meta name="apple-mobile-web-app-title" content="Skiurlaub">
 <meta name="robots" content="noindex">
 <title>Skiurlaub</title>
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
 <style>
-:root{--bg:#f2f6fa;--c:#fff;--t:#14212e;--a:#1464a5;color-scheme:light dark}
-@media(prefers-color-scheme:dark){:root{--bg:#0e151c;--c:#1a2530;--t:#eef3f7;--a:#4ea3e0}}
-body{margin:0;background:var(--bg);color:var(--t);font:16px system-ui;padding:env(safe-area-inset-top) 12px 90px}
-.k{background:var(--c);border-radius:12px;padding:12px;margin:10px 0}
-button,input,select{font:inherit;border:1px solid #8886;border-radius:8px;padding:8px;background:var(--c);color:var(--t);max-width:100%}
-button.on{background:var(--a);color:#fff}
-.r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+:root{--c:#fff;--t:#16324f;--a:#e8456b;color-scheme:light}
+body{margin:0;min-height:100vh;background:linear-gradient(#8fd0ff,#e9f7ff 60%,#fff) fixed;color:var(--t);font:16px ui-rounded,"SF Pro Rounded",system-ui;padding:env(safe-area-inset-top) 12px 100px}
+body::before{content:"❄️  🏔️  ⛷️  🏂  🏔️  ❄️";display:block;text-align:center;font-size:30px;white-space:pre;padding-top:12px;overflow:hidden}
+h2{font-size:28px;text-align:center;margin:8px 0;color:#0d4f8b}
+.k{background:var(--c);border-radius:22px;padding:14px;margin:12px 0;border:3px solid #fff;box-shadow:0 6px 0 #9cc9ea}
+button,input,select{font:inherit;border:2px solid #b9dcf5;border-radius:999px;padding:9px 14px;background:#fff;color:var(--t);max-width:100%}
+button{font-weight:700;box-shadow:0 3px 0 #b9dcf5}
+button:active{transform:translateY(3px);box-shadow:none}
+button.on{background:var(--a);border-color:var(--a);color:#fff;box-shadow:0 3px 0 #a9284a}
+.r{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}
 .g{flex:1}
-img{max-width:100%;border-radius:8px}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--c);padding:6px 2px calc(6px + env(safe-area-inset-bottom))}
-nav button{flex:1;border:0;font-size:11px;padding:4px 0}
+img{max-width:100%;border-radius:16px}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:2px;background:#0d4f8b;border-radius:22px 22px 0 0;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
+nav button{flex:1;min-width:0;border:0;background:none;box-shadow:none;color:#fff;font-size:11px;padding:4px 0;border-radius:14px}
+nav button.on{background:var(--a);box-shadow:none}
 small{opacity:.7}
 </style>
 </head>
