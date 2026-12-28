@@ -31,9 +31,13 @@ button.on{background:var(--a);border-color:var(--a);color:#fff;box-shadow:0 3px 
 .g{flex:1}
 img{max-width:100%;border-radius:16px}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;gap:2px;background:#0d4f8b;border-radius:22px 22px 0 0;padding:8px 4px calc(8px + env(safe-area-inset-bottom))}
-nav button{flex:1;min-width:0;border:0;background:none;box-shadow:none;color:#fff;font-size:11px;padding:4px 0;border-radius:14px}
+nav button{flex:1;min-width:0;overflow:hidden;border:0;background:none;box-shadow:none;color:#fff;font-size:10px;padding:4px 0;border-radius:14px}
 nav button.on{background:var(--a);box-shadow:none}
 small{opacity:.7}
+.rad{width:240px;height:240px;border-radius:50%;margin:8px auto;border:6px solid #fff;box-shadow:0 0 0 4px #0d4f8b;transition:transform 4s cubic-bezier(.15,.8,.2,1);position:relative}
+.rad b{position:absolute;left:50%;top:50%;transform-origin:0 0;font-size:12px;white-space:nowrap}
+.zeiger{text-align:center;font-size:28px;margin-bottom:-12px;position:relative;z-index:2}
+@media print{nav,header,.maskot,.flocke,button{display:none!important}body{background:#fff!important;padding:0}.k{box-shadow:none;break-inside:avoid;background:#fff!important;border:1px solid #ccc}}
 </style>
 </head>
 <body>
@@ -60,7 +64,7 @@ const get=k=>{try{return localStorage.getItem(k)||''}catch(e){return ''}};
 const set=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 const day=n=>{const d=new Date();d.setDate(d.getDate()+n);return d.toLocaleDateString('sv')};
 const nice=s=>new Date(s+'T12:00').toLocaleDateString('de',{weekday:'short',day:'numeric',month:'numeric'});
-let code=get('code'),me=get('me'),tab='msg',D={},root,pic='',ende=false;
+let code=get('code'),me=get('me'),tab='msg',D={},root,pic='',ende=false,buch=false,dreht=false,winkel=0;
 const B=(a,p,l,on)=>`<button data-a="${a}" data-p="${esc(JSON.stringify(p))}" class="${on?'on':''}">${l}</button>`;
 const I=(k,ph)=>`<input class="g" data-k="${esc(k)}" placeholder="${ph}">`;
 const val=k=>{const e=document.querySelector(`[data-k="${CSS.escape(k)}"]`),v=e.value.trim();e.value='';return v};
@@ -99,10 +103,26 @@ const emo=n=>EMO[n]||'🛍️';
 const R=['❤️','👍','👎','😄'];
 const SPRUCH=['Wer nur auf der Hütte sitzt, hat die schönste Abfahrt noch vor sich.','Muskelkater ist der Applaus deiner Beine.','Der erste Schwung ist der schwerste. Danach übernimmt der Berg.','Hinfallen zählt als Training, wenn du lachend aufstehst.','Dein Sofa glaubt an dich. Enttäusche es heute.','Schneller ist gut, gemeinsam ist besser.','Heute ein Kilometer mehr, heute Abend ein Knödel mehr.','Champions haben auch kalte Zehen. Sie fahren trotzdem.','Es gibt kein schlechtes Wetter, nur schlecht versteckte Handschuhe.','Wer bremst, genießt länger die Aussicht.','Motivation bringt dich zur Tür, die Mütze bringt dich hindurch.','Pizza ist erlaubt: beim Essen und beim Bremsen.','Jeder Profi war einmal ein Schneepflug.','Nicht perfekt, aber draußen. Das zählt!'];
 const spruch=()=>SPRUCH[Math.floor(new Date(Date.now()-5*36e5-new Date().getTimezoneOffset()*6e4)/864e5)%SPRUCH.length];
-const MASKOT={msg:['🐧','Was gibt’s Neues?'],pin:['🦊','Zeigt her, was ihr erlebt habt!'],essen:['🐻','Ich hab Hunger. Stimmt ab!'],plan:['🐰','Wer kommt mit?'],key:['🦉','Keiner bleibt draußen stehen!'],vor:['🐿️','Sind die Vorräte sicher?'],bon:['🐷','Jeder Cent wird gezählt.']};
+const MASKOT={spass:['🐵','Jetzt wird’s lustig!'],msg:['🐧','Was gibt’s Neues?'],pin:['🦊','Zeigt her, was ihr erlebt habt!'],essen:['🐻','Ich hab Hunger. Stimmt ab!'],plan:['🐰','Wer kommt mit?'],key:['🦉','Keiner bleibt draußen stehen!'],vor:['🐿️','Sind die Vorräte sicher?'],bon:['🐷','Jeder Cent wird gezählt.']};
 function gewinnt(k,text){root.child('essen/'+k+'/fix').transaction(alt=>alt?undefined:text,(err,ok)=>{if(ok){const[d,m]=k.split('/');add('msg',{text:`🏆 ${text} gewinnt das ${m}essen am ${nice(d)}! 🍽️`})}})}
 
+const TITEL=['🤸 Schönster Sturz','🍽️ Größter Hunger','😄 Beste Laune'];
+const tag=n=>{const d=new Date(Date.now()-5*36e5);d.setDate(d.getDate()+n);return d.toLocaleDateString('sv')};
+function helden(){
+  const h=D.held?.[tag(-1)];if(!h)return '';
+  return '<div class="k sieg"><b>🏅 Helden von gestern</b>'+TITEL.map((t,i)=>{const v=Object.values(h[i]||{});if(!v.length)return '';const z=n=>v.filter(x=>x===n).length,max=Math.max(...v.map(z));return `<div>${t}: <b>${esc([...new Set(v)].filter(n=>z(n)===max).join(' & '))}</b></div>`}).join('')+'</div>';
+}
+const oben=()=>`${D.treff?`<div class="k sieg">📍 <b>${esc(D.treff.text)}</b><br><small>von ${esc(D.treff.von)}, ${when(D.treff.t)}</small><br>${B('treffweg',[],'Erledigt')}</div>`:''}<div class="r">${I('treff','Treffpunkt, z. B. 12:30 Talstation')}${B('treff',[],'📍 Setzen')}</div>${helden()}<details class="k" data-id="info"><summary><b>🆘 Infos & Notfall</b></summary><p>Bergrettung: <a href="tel:140">140</a> · Euro-Notruf: <a href="tel:112">112</a></p>${list(D.info).map(([id,x])=>`<div class="r"><span class="g"><b>${esc(x.titel)}:</b> ${esc(x.text)}</span>${B('infoweg',[id],'✕')}</div>`).join('')}<div class="r">${I('it','Was? z. B. WLAN')}${I('iv','Angabe')}${B('info',[],'+')}</div></details>`;
+function spass(){
+  if(buch)return `${B('buch',[false],'← Zurück')}<h2>📖 Unser Urlaubsbuch</h2><p>Am Laptop mit Strg + P als PDF speichern.</p>${list(D.pin).map(([,p])=>`<div class="k"><b>${esc(p.von)}</b> <small>${when(p.t)}</small><p>${esc(p.text)}</p>${/^data:image\//.test(p.bild)?`<img src="${esc(p.bild)}" alt="">`:''}${list(p.k).map(([,c])=>`<div><b>${esc(c.von)}:</b> ${esc(c.text)}</div>`).join('')}</div>`).join('')}`;
+  const n=list(D.leute).map(e=>e[0]),g=360/(n.length||1),F=['#ffd23f','#ff8fa8','#8fd0ff','#a8e6a1'];
+  const rad=`<div class="zeiger">🔻</div><div class="rad" id="rad" style="transform:rotate(${winkel}deg);background:conic-gradient(${n.map((x,i)=>`${F[i%4]} ${i*g}deg ${(i+1)*g}deg`)})">${n.map((x,i)=>`<b style="transform:rotate(${(i+.5)*g-90}deg) translate(45px,-8px);color:#16324f">${esc(x)}</b>`).join('')}</div>`;
+  return `<h2>🎡 Wer ist dran?</h2><div class="k">${I('was','Aufgabe, z. B. Spülmaschine')}${rad}<div class="r">${B('dreh',[],'Drehen!')}</div>${D.rad?`<p>🎉 <b>${esc(D.rad.wer)}</b> ist dran: ${esc(D.rad.was)}</p>`:''}</div>
+  <h2>🏅 Held des Tages</h2>${TITEL.map((t,i)=>`<div class="k"><b>${t}</b><div class="r">${n.map(x=>B('held',[i,x],esc(x),D.held?.[tag(0)]?.[i]?.[me]===x)).join('')}</div></div>`).join('')}<p>Das Ergebnis steht morgen ab 5 Uhr in den News.</p>${B('buch',[true],'📖 Urlaubsbuch ansehen')}`;
+}
+
 const views={
+spass,
 bon:()=>`<h2>Einkäufe</h2><div class="k">${I('betrag','Gesamtbetrag, z. B. 42,50')}<div class="r"><input type="file" accept="image/*" id="f"></div>${pic?'<small>Foto bereit ✓</small> ':''}${B('bon',[],'Quittung speichern')}</div>${list(D.bon).reverse().map(([id,b])=>`<div class="k"><b>${esc(b.von)}</b> <small>${when(b.t)}</small><p>Bon ${eur(b.summe)} · gemeinsam <b>${eur(rest(b))}</b></p>${/^data:image\//.test(b.bild)?`<details data-id="${id}"><summary>Foto</summary><img src="${esc(b.bild)}" alt="Quittung"></details>`:''}${list(b.raus).map(([rid,r])=>`<div class="r"><span class="g">− ${esc(r.text)}: ${eur(r.cent)}</span>${b.von===me?B('zurueck',[id,rid],'✕'):''}</div>`).join('')}${b.von===me?`<div class="r">${I('rt'+id,'Einzelwunsch, z. B. Gummibärchen')}${I('rb'+id,'Betrag')}${B('raus',[id],'Herausnehmen')}</div>${B('bonweg',[id],'🗑 Quittung löschen')}`:''}</div>`).join('')}<div class="k"><b>Wer teilt die Kosten? (4 Erwachsene)</b><div class="r">${list(D.leute).map(([n])=>B('erw',[n],esc(n),D.erw?.[n])).join('')}</div>${B('ende',[],'Endabrechnung erstellen')}${ende?abrechnung():''}</div>`,
 
 vor:()=>`<h2>🧺 Vorräte</h2>${list(D.vorrat).map(([n,s])=>`<div class="k r"><b class="g">${emo(n)} ${esc(n)}</b>${['noch da','knapp','kaufen'].map((l,i)=>B('vor',[n,i],l,s===i)).join('')}</div>`).join('')}<div class="r">${I('neu','Neuer Artikel')}${B('neu',[],'+')}</div>`,
@@ -115,7 +135,7 @@ essen:()=>`<h2>🗳️ Essensabstimmung 🍕</h2><p>Pro Mahlzeit hast du <b>1 St
 
 plan:()=>`<h2>Aktivitäten</h2>${[0,1].map(d=>`<h3>${d?'Morgen':'Heute'}, ${nice(day(d))}</h3>${['Skifahren','Fitness','Laufen/Trail','Schwimmen','Spazierengehen'].map(a=>{const x=D.plan?.[day(d)]?.[a]||{};return `<div class="k"><b>${{Skifahren:'⛷️',Fitness:'🏋️','Laufen/Trail':'🏃',Schwimmen:'🏊',Spazierengehen:'🚶'}[a]} ${a}</b><div class="r">Ich will: ${B('akt',[day(d),a,'ja'],'ja',x[me]==='ja')}${B('akt',[day(d),a,'nein'],'nein',x[me]==='nein')}</div><small>Dabei: ${esc(list(x).filter(e=>e[1]==='ja').map(e=>e[0]).join(', ')||'noch niemand')}</small></div>`}).join('')}`).join('')}`,
 
-msg:()=>`<h2>🔔 News</h2><div class="k sieg"><small>✨ Spruch des Tages</small><br><b>${spruch()}</b></div><div class="k">${I('msg','Deine Nachricht')}<div class="r">${B('msg',[],'Senden')}${B('wa',[],'Senden + WhatsApp')}</div></div>${list(D.msg).reverse().map(([,x])=>`<div class="k"><b>${esc(x.von)}</b> <small>${when(x.t)}</small><div>${esc(x.text)}</div></div>`).join('')}`
+msg:()=>`<h2>🔔 News</h2><div class="k sieg"><small>✨ Spruch des Tages</small><br><b>${spruch()}</b></div>${oben()}<div class="k">${I('msg','Deine Nachricht')}<div class="r">${B('msg',[],'Senden')}${B('wa',[],'Senden + WhatsApp')}</div></div>${list(D.msg).reverse().map(([,x])=>`<div class="k"><b>${esc(x.von)}</b> <small>${when(x.t)}</small><div>${esc(x.text)}</div></div>`).join('')}`
 };
 
 function render(){
@@ -130,10 +150,19 @@ function render(){
   document.querySelectorAll('[data-k]').forEach(e=>{e.value=old[e.dataset.k]||'';if(e.dataset.k===f)e.focus()});
   const neu=list(D.msg).filter(([,x])=>x.t>+get('gelesen')&&x.von!==me).length;
   if(tab==='msg')set('gelesen',Date.now());
-  $('#n').innerHTML=[['msg','🔔<br>News'+(neu&&tab!=='msg'?' ('+neu+')':'')],['pin','📌<br>Pinnwand'],['essen','🗳️<br>Essenswahl'],['plan','⛷️<br>Plan'],['key','🔑<br>Karten'],['vor','🧺<br>Vorräte'],['bon','🧾<br>Kasse']].map(([k,l])=>B('tab',[k],l,tab===k)).join('');
+  $('#n').innerHTML=[['msg','🔔<br>News'+(neu&&tab!=='msg'?' ('+neu+')':'')],['pin','📌<br>Pinnwand'],['essen','🗳️<br>Essenswahl'],['plan','⛷️<br>Plan'],['key','🔑<br>Karten'],['spass','🎡<br>Spaß'],['vor','🧺<br>Vorräte'],['bon','🧾<br>Kasse']].map(([k,l])=>B('tab',[k],l,tab===k)).join('');
 }
 
 const act={
+  treff:()=>{const t=val('treff');if(t){put('treff',{text:t,von:me,t:Date.now()});add('msg',{text:'📍 Treffpunkt: '+t})}},
+  treffweg:()=>put('treff',null),
+  info:()=>{const a=val('it'),b=val('iv');if(a&&b)add('info',{titel:a,text:b})},
+  infoweg:id=>{if(confirm('Eintrag löschen?'))put('info/'+id,null)},
+  held:(i,n)=>put('held/'+tag(0)+'/'+i+'/'+me,n),
+  buch:v=>{buch=v;render();scrollTo(0,0)},
+  dreh:()=>{if(dreht)return;const n=list(D.leute).map(e=>e[0]),i=Math.floor(Math.random()*n.length),g=360/n.length,was=val('was')||'die nächste Aufgabe';dreht=true;
+    winkel+=1800+((360-(i+.5)*g-winkel)%360+360)%360;$('#rad').style.transform=`rotate(${winkel}deg)`;
+    setTimeout(()=>{dreht=false;put('rad',{wer:n[i],was})},4100)},
   bon:()=>{const e=document.querySelector('[data-k="betrag"]'),c=cent(e.value);if(!c||!pic)return alert('Bitte Foto wählen und Betrag wie 42,50 eingeben.');e.value='';add('bon',{summe:c,bild:pic});pic='';render()},
   raus:id=>{const t=document.querySelector(`[data-k="rt${id}"]`),b=document.querySelector(`[data-k="rb${id}"]`),c=cent(b.value);if(!t.value.trim()||!c||c>rest(D.bon[id]))return alert('Bitte Position und gültigen Betrag eingeben.');const text=t.value.trim();t.value=b.value='';add('bon/'+id+'/raus',{text,cent:c})},
   zurueck:(id,rid)=>put('bon/'+id+'/raus/'+rid,null),
@@ -143,7 +172,7 @@ const act={
   code:()=>{const c=val('code');if(!/^[A-Za-z0-9-]{12,}$/.test(c))return alert('Mindestens 12 Zeichen: Buchstaben, Zahlen, -');set('code',code=c);start()},
   name:()=>{const n=val('name').replace(/[.#$\/\[\]]/g,'');if(n){act.ich(n);put('leute/'+n,true)}},
   ich:n=>{set('me',me=n);render()},
-  tab:k=>{tab=k;pic='';ende=false;render();scrollTo(0,0)},
+  tab:k=>{tab=k;pic='';ende=false;buch=false;render();scrollTo(0,0)},
   vor:(n,i)=>{if(i===2&&D.vorrat?.[n]!==2)add('msg',{text:`🛒 ${emo(n)} ${n} muss eingekauft werden`});put('vorrat/'+n,i)},
   herz:(id,i)=>put('pin/'+id+'/r/'+me,D.pin[id].r?.[me]===i?null:i),
   neu:()=>{const n=val('neu').replace(/[.#$\/\[\]]/g,' ');if(n){add('msg',{text:`🛒 ${emo(n)} ${n} muss eingekauft werden`});put('vorrat/'+n,2)}},
