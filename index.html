@@ -38,6 +38,9 @@ small{opacity:.7}
 .rad b{position:absolute;left:50%;top:50%;transform-origin:0 0;font-size:12px;white-space:nowrap}
 .zeiger{text-align:center;font-size:28px;margin-bottom:-12px;position:relative;z-index:2}
 @media print{nav,header,.maskot,.flocke,button{display:none!important}body{background:#fff!important;padding:0}.k{box-shadow:none;break-inside:avoid;background:#fff!important;border:1px solid #ccc}}
+.w{display:flex;gap:6px;text-align:center}.w>div{flex:1;background:#fff;border-radius:16px;padding:6px}.w i{font-size:30px;font-style:normal;display:block}
+a.cam{display:inline-block;background:#0d4f8b;color:#fff;border-radius:99px;padding:8px 14px;text-decoration:none;font-weight:700;margin:3px}
+#kino{position:fixed;inset:0;background:#000e;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}#kino video{max-width:100%;max-height:80vh}
 </style>
 </head>
 <body>
@@ -121,13 +124,32 @@ function spass(){
   <h2>🏅 Held des Tages</h2>${TITEL.map((t,i)=>`<div class="k"><b>${t}</b><div class="r">${n.map(x=>B('held',[i,x],esc(x),D.held?.[tag(0)]?.[i]?.[me]===x)).join('')}</div></div>`).join('')}<p>Das Ergebnis steht morgen ab 5 Uhr in den News.</p>${B('buch',[true],'📖 Urlaubsbuch ansehen')}`;
 }
 
+let wx=null;
+const ikon=c=>c===0?'☀️':c<3?'⛅':c<4?'☁️':c<50?'🌫️':c<70?'🌧️':c<80?'❄️':c<83?'🌦️':c<87?'🌨️':'⛈️';
+function ladeWetter(){
+  const url=h=>`https://api.open-meteo.com/v1/forecast?latitude=47.41&longitude=12.90${h}&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min,snowfall_sum&forecast_days=3&timezone=Europe%2FVienna`;
+  Promise.all(['','&elevation=1900'].map(h=>fetch(url(h)).then(r=>{if(!r.ok)throw 0;return r.json()}))).then(d=>{wx=d;if(root&&tab==='msg')render()}).catch(()=>{});
+}
+function wetter(){
+  const cams=`<div><a class="cam" href="https://aberg.panomax.com/" target="_blank">📷 Aberg 360°</a><a class="cam" href="https://www.skiamade.com/de/skigebiete/hochkoenig/maria-alm/webcams" target="_blank">📷 Alle Webcams</a></div>`;
+  if(!wx)return `<div class="k">🌡️ Wetter wird geladen …${cams}</div>`;
+  const [tal,berg]=wx,t=x=>Math.round(x);
+  return `<div class="k"><b>🏔️ Wetter Maria Alm</b><div class="w">${[['Ort',tal],['Berg 1900 m',berg]].map(([n,x])=>`<div>${n}<i>${ikon(x.current.weather_code)}</i><b>${t(x.current.temperature_2m)}°</b><br><small>💨 ${t(x.current.wind_speed_10m)} km/h</small></div>`).join('')}</div><p><b>Vorschau Berg</b></p><div class="w">${berg.daily.time.map((d,i)=>`<div>${nice(d)}<i>${ikon(berg.daily.weather_code[i])}</i>${t(berg.daily.temperature_2m_min[i])}° / ${t(berg.daily.temperature_2m_max[i])}°<br><small>❄️ ${t(berg.daily.snowfall_sum[i])} cm</small></div>`).join('')}</div><small>Wetterdaten: <a href="https://open-meteo.com/">Open-Meteo.com</a></small>${cams}</div>`;
+}
+const vref=id=>firebase.database().ref('v/'+code+'/'+id);
+function postVideo(text,data){
+  const id=root.child('pin').push().key;
+  alert('Video wird hochgeladen. Bitte die App offen lassen.');
+  vref(id).set(data).then(()=>put('pin/'+id,{text,vid:true,von:me,t:Date.now()})).catch(fail);
+}
+
 const views={
 spass,
 bon:()=>`<h2>Einkäufe</h2><div class="k">${I('betrag','Gesamtbetrag, z. B. 42,50')}<div class="r"><input type="file" accept="image/*" id="f"></div>${pic?'<small>Foto bereit ✓</small> ':''}${B('bon',[],'Quittung speichern')}</div>${list(D.bon).reverse().map(([id,b])=>`<div class="k"><b>${esc(b.von)}</b> <small>${when(b.t)}</small><p>Bon ${eur(b.summe)} · gemeinsam <b>${eur(rest(b))}</b></p>${/^data:image\//.test(b.bild)?`<details data-id="${id}"><summary>Foto</summary><img src="${esc(b.bild)}" alt="Quittung"></details>`:''}${list(b.raus).map(([rid,r])=>`<div class="r"><span class="g">− ${esc(r.text)}: ${eur(r.cent)}</span>${b.von===me?B('zurueck',[id,rid],'✕'):''}</div>`).join('')}${b.von===me?`<div class="r">${I('rt'+id,'Einzelwunsch, z. B. Gummibärchen')}${I('rb'+id,'Betrag')}${B('raus',[id],'Herausnehmen')}</div>${B('bonweg',[id],'🗑 Quittung löschen')}`:''}</div>`).join('')}<div class="k"><b>Wer teilt die Kosten? (4 Erwachsene)</b><div class="r">${list(D.leute).map(([n])=>B('erw',[n],esc(n),D.erw?.[n])).join('')}</div>${B('ende',[],'Endabrechnung erstellen')}${ende?abrechnung():''}</div>`,
 
 vor:()=>`<h2>🧺 Vorräte</h2>${list(D.vorrat).map(([n,s])=>`<div class="k r"><b class="g">${emo(n)} ${esc(n)}</b>${['noch da','knapp','kaufen'].map((l,i)=>B('vor',[n,i],l,s===i)).join('')}</div>`).join('')}<div class="r">${I('neu','Neuer Artikel')}${B('neu',[],'+')}</div>`,
 
-pin:()=>`<h2>📌 Pinnwand</h2><div class="k">${I('post','Was war los? 😀')}<div class="r"><input type="file" accept="image/*" id="f"></div>${pic?'<small>Bild bereit ✓</small> ':''}${B('post',[],'Posten')}</div>${list(D.pin).reverse().map(([id,p])=>`<div class="k"><b>${esc(p.von)}</b> <small>${when(p.t)}</small><p>${esc(p.text)}</p>${/^data:image\//.test(p.bild)?`<img src="${esc(p.bild)}" alt="">`:''}<div class="r">${R.map((x,i)=>B('herz',[id,i],x+' '+(Object.values(p.r||{}).filter(v=>v===i).length||''),p.r?.[me]===i)).join('')}</div>${list(p.k).map(([,c])=>`<div><b>${esc(c.von)}:</b> ${esc(c.text)}</div>`).join('')}<div class="r">${I('k'+id,'Kommentar')}${B('kom',[id],'➤')}${p.von===me?B('del',[id],'🗑'):''}</div></div>`).join('')}`,
+pin:()=>`<h2>📌 Pinnwand</h2><div class="k">${I('post','Was war los? 😀')}<div class="r"><input type="file" accept="image/*,video/*" id="f"></div>${pic?'<small>Foto/Video bereit ✓</small> ':''}${B('post',[],'Posten')}</div>${list(D.pin).reverse().map(([id,p])=>`<div class="k"><b>${esc(p.von)}</b> <small>${when(p.t)}</small><p>${esc(p.text)}</p>${/^data:image\//.test(p.bild)?`<img src="${esc(p.bild)}" alt="">`:''}${p.vid?B('film',[id],'▶️ Video ansehen'):''}<div class="r">${R.map((x,i)=>B('herz',[id,i],x+' '+(Object.values(p.r||{}).filter(v=>v===i).length||''),p.r?.[me]===i)).join('')}</div>${list(p.k).map(([,c])=>`<div><b>${esc(c.von)}:</b> ${esc(c.text)}</div>`).join('')}<div class="r">${I('k'+id,'Kommentar')}${B('kom',[id],'➤')}${p.von===me?B('del',[id],'🗑'):''}</div></div>`).join('')}`,
 
 key:()=>`<h2>Schlüsselkarten</h2>${list(D.leute).map(([n])=>`<div class="k r"><b class="g">${esc(n)}</b>${B('key',[n,true],'🔑 hat Karte',D.karte?.[n])}${B('key',[n,false],'🚫 hat keine Karte',!D.karte?.[n])}</div>`).join('')}`,
 
@@ -135,7 +157,7 @@ essen:()=>`<h2>🗳️ Essensabstimmung 🍕</h2><p>Pro Mahlzeit hast du <b>1 St
 
 plan:()=>`<h2>Aktivitäten</h2>${[0,1].map(d=>`<h3>${d?'Morgen':'Heute'}, ${nice(day(d))}</h3>${['Skifahren','Fitness','Laufen/Trail','Schwimmen','Spazierengehen'].map(a=>{const x=D.plan?.[day(d)]?.[a]||{};return `<div class="k"><b>${{Skifahren:'⛷️',Fitness:'🏋️','Laufen/Trail':'🏃',Schwimmen:'🏊',Spazierengehen:'🚶'}[a]} ${a}</b><div class="r">Ich will: ${B('akt',[day(d),a,'ja'],'ja',x[me]==='ja')}${B('akt',[day(d),a,'nein'],'nein',x[me]==='nein')}</div><small>Dabei: ${esc(list(x).filter(e=>e[1]==='ja').map(e=>e[0]).join(', ')||'noch niemand')}</small></div>`}).join('')}`).join('')}`,
 
-msg:()=>`<h2>🔔 News</h2><div class="k sieg"><small>✨ Spruch des Tages</small><br><b>${spruch()}</b></div>${oben()}<div class="k">${I('msg','Deine Nachricht')}<div class="r">${B('msg',[],'Senden')}${B('wa',[],'Senden + WhatsApp')}</div></div>${list(D.msg).reverse().map(([,x])=>`<div class="k"><b>${esc(x.von)}</b> <small>${when(x.t)}</small><div>${esc(x.text)}</div></div>`).join('')}`
+msg:()=>`<h2>🔔 News</h2><div class="k sieg"><small>✨ Spruch des Tages</small><br><b>${spruch()}</b></div>${wetter()}${oben()}<div class="k">${I('msg','Deine Nachricht')}<div class="r">${B('msg',[],'Senden')}${B('wa',[],'Senden + WhatsApp')}</div></div>${list(D.msg).reverse().map(([,x])=>`<div class="k"><b>${esc(x.von)}</b> <small>${when(x.t)}</small><div>${esc(x.text)}</div></div>`).join('')}`
 };
 
 function render(){
@@ -176,9 +198,10 @@ const act={
   vor:(n,i)=>{if(i===2&&D.vorrat?.[n]!==2)add('msg',{text:`🛒 ${emo(n)} ${n} muss eingekauft werden`});put('vorrat/'+n,i)},
   herz:(id,i)=>put('pin/'+id+'/r/'+me,D.pin[id].r?.[me]===i?null:i),
   neu:()=>{const n=val('neu').replace(/[.#$\/\[\]]/g,' ');if(n){add('msg',{text:`🛒 ${emo(n)} ${n} muss eingekauft werden`});put('vorrat/'+n,2)}},
-  post:()=>{const t=val('post');if(t||pic){add('pin',{text:t,bild:pic});pic='';render()}},
+  post:()=>{const t=val('post');if(t||pic){if(pic.startsWith('data:video/'))postVideo(t,pic);else add('pin',{text:t,bild:pic});pic='';render()}},
+  film:id=>vref(id).once('value').then(s=>fetch(s.val())).then(r=>r.blob()).then(b=>{const k=document.createElement('div'),v=document.createElement('video'),x=document.createElement('button');k.id='kino';v.src=URL.createObjectURL(b);v.controls=v.playsInline=true;x.textContent='✕ Schließen';x.onclick=()=>{URL.revokeObjectURL(v.src);k.remove()};k.append(v,x);document.body.appendChild(k)}).catch(fail),
   kom:id=>{const t=val('k'+id);if(t)add('pin/'+id+'/k',{text:t})},
-  del:id=>{if(confirm('Beitrag löschen?'))put('pin/'+id,null)},
+  del:id=>{if(confirm('Beitrag löschen?')){if(D.pin[id].vid)vref(id).remove().catch(fail);put('pin/'+id,null)}},
   key:(n,v)=>put('karte/'+n,v),
   idee:k=>{const t=val(k);if(t)add('essen/'+k+'/ideen',{text:t})},
   wahl:(k,id)=>{put('essen/'+k+'/stimme/'+me,id);const e=eintrag(k);if(Object.values(e.stimme||{}).filter(x=>x===id).length>4)gewinnt(k,e.ideen[id].text)},
@@ -199,6 +222,11 @@ document.addEventListener('change',e=>{
   if(e.target.id!=='f')return;
   const file=e.target.files[0];if(!file)return;
   const r=new FileReader();
+  if(file.type.startsWith('video/')){
+    if(tab!=='pin')return alert('Bitte ein Foto wählen.');
+    if(file.size>5e6){e.target.value='';return alert('Video zu groß (max. 5 MB). Bitte kürzen.')}
+    r.onload=()=>{pic=r.result;render()};r.readAsDataURL(file);return;
+  }
   r.onload=()=>{
     if(file.type==='image/gif'){if(file.size>1.5e6)return alert('GIF zu groß (max. 1,5 MB)');pic=r.result;return render()}
     const img=new Image();
@@ -208,7 +236,7 @@ document.addEventListener('change',e=>{
 });
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&root)render()});
 for(let i=0;i<18;i++){const f=document.createElement('div');f.className='flocke';f.textContent='❄';f.style.cssText=`left:${Math.random()*100}%;font-size:${10+Math.random()*14}px;animation-duration:${7+Math.random()*9}s;animation-delay:-${Math.random()*12}s`;document.body.appendChild(f)}
-start();
+start();ladeWetter();setInterval(ladeWetter,18e5);
 </script>
 </body>
 </html>
